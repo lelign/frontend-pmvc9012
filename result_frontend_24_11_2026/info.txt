@@ -36,3 +36,4 @@ ffplay -hide_banner -f rawvideo -video_size 720x576 -pixel_format uyvy422 Screen
         "486x720":   (720, 486),
     }
 Антон: "все форматы отображааются на выходе корректоно"
+закинул все github
