@@ -4,7 +4,8 @@ from PIL import Image, UnidentifiedImageError
 import os
 import subprocess
 import json
-from datetime import datetime
+# from datetime import datetime
+from datetime import datetime, timedelta
 from werkzeug.utils import secure_filename
 import time
 import ctypes
@@ -578,7 +579,20 @@ def get_eth0_mac(ifname: str = 'eth0') -> str:
             pass
     return "00:00:00:00:00:00"
 
-
+def get_uptime():
+    try:
+        with open('/proc/uptime', 'r') as f:
+            uptime_seconds = float(f.readline().split()[0])            
+        # Используем импортированный класс timedelta напрямую
+        uptime_string = str(timedelta(seconds=int(uptime_seconds)))
+        return uptime_string
+    except Exception as e:
+        return f"Ошибка получения аптайма: {e}"
+    
+def get_curr_time():    
+    date_now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return date_now
+    
 def _watch_preset_worker():
     """Каждые 0.5 сек проверяет внешние изменения preset.json (от C++ или nano)."""
     global _LAST_PRESET_TEXT
@@ -605,6 +619,7 @@ def _watch_preset_worker():
 
             if current_raw_text and current_raw_text != _LAST_PRESET_TEXT:
                 new_preset = json.loads(current_raw_text)
+                
                 _LAST_PRESET_TEXT = current_raw_text
                 print("[PRESET WATCHER] Внешнее изменение preset.json -> обновление UI", flush=True)
 
@@ -666,6 +681,10 @@ def load_preset() -> dict:
             
         # MAC-адрес всегда держим аппаратным и актуальным
         sys_net["mac"] = get_eth0_mac('eth0') 
+        # add uptime & system_time
+        diag = preset.setdefault("system_settings", {}).setdefault("diagnostics", {})
+        diag["uptime"] = get_uptime()
+        diag["system_time"] = get_curr_time()
         
         return preset
     except Exception:
