@@ -629,6 +629,15 @@
                     </div>
                 </div>
 
+                <!-- Карточка 3: Текущая коммутация матрицы -->
+                <div class="sys-card" style="grid-column: 1 / -1;">
+                    <h3 class="sys-title">Active Matrix Routing</h3>
+                    <div id="stat-matrix-summary"
+                        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px;">
+                        <!-- Заполняется автоматически через JS -->
+                    </div>
+                </div>
+
                 <!-- Карточка 2: Активная картинка на выходе -->
                 <div class="sys-card" style="width: 100%; box-sizing: border-box;">
                     <!-- <h3 class="sys-title">Active Still Image (link.422)</h3> -->
@@ -650,16 +659,7 @@
                             <!-- <span id="stat-storage-usage" style="color: #6b7280;">0 / 250 МБ</span> -->
                         </div>
                     </div>
-                </div>
-
-                <!-- Карточка 3: Текущая коммутация матрицы -->
-                <div class="sys-card" style="grid-column: 1 / -1;">
-                    <h3 class="sys-title">Active Matrix Routing</h3>
-                    <div id="stat-matrix-summary"
-                        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px;">
-                        <!-- Заполняется автоматически через JS -->
-                    </div>
-                </div>
+                </div>             
 
             </div>
         </div>
@@ -1290,7 +1290,7 @@
 
                     return `
                 <div style="padding: 2px 8px; border: 1px solid #e5e7eb; border-radius: 12px; display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; background: #ffffff; flex-shrink: 0;">
-                    <span style="font-weight: 800; font-size: 13px; color: ${broadcastRed}; letter-spacing: -0.01em; padding-right: 2px;">${outName}</span>
+                    <span style="font-weight: 800; font-size: 11px; color: ${broadcastRed}; letter-spacing: -0.01em; padding-right: 2px;">${outName}</span>
                     <span style="font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; border: 1px solid ${badgeBorder}; background: ${badgeBg}; color: ${textColor}; text-align: center; white-space: nowrap;">${label}</span>
                 </div>
             `;
