@@ -1,0 +1,1 @@
+arm-linux-gnueabihf-gcc -O3 -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard -shared -fPIC pack422.c -o pack422.so

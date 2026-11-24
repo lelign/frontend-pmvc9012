@@ -1,3 +1,5 @@
-        .venv/
-        .vscode/
-        test.py
+.venv/
+.vscode/
+test.py
+board_cyclone/pack422.so
+pack422_i.so

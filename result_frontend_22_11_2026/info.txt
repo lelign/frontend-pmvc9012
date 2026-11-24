@@ -1,0 +1,23 @@
+done:
+смена IP адресов
+button reboot 
+обновление frontend при изменении preset.json
+отображение корректного MAC
+добавлено всякое разное на Status
+увеличено количество форматов
+	1920х1080 (p)
+	1920х1080 (i)
+	720x1280 (p)
+	625x720 (i)
+	525x720 (i)
+
+вроде как изменил placeholder для IP
+отредактировал Status
+
+пересобрал pack422 под интерлейсинг
+почитал все результаты как
+ffplay -hide_banner -f rawvideo -video_size 1920x1080 -pixel_format uyvy422 Screenshot_from_2026-09-04_19-17-52.png.1920x1080_i.422
+ffplay -hide_banner -f rawvideo -video_size 1920x1080 -pixel_format uyvy422 Screenshot_from_2026-09-04_19-17-52.png.1920x1080_p.422
+ffplay -hide_banner -f rawvideo -video_size 1280x720 -pixel_format uyvy422 Screenshot_from_2026-09-04_19-17-52.png.1280x720_p.422
+ffplay -hide_banner -f rawvideo -video_size 720x486 -pixel_format uyvy422 Screenshot_from_2026-09-04_19-17-52.png.720x486_i.422
+ffplay -hide_banner -f rawvideo -video_size 720x576 -pixel_format uyvy422 Screenshot_from_2026-09-04_19-17-52.png.720x576_i.422

@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMVC-9012</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #1f2937;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Галерея миниатюр на вкладке Pictures */
+        .pictures-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .pic-card {
+            background: #ffffff;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+            cursor: pointer;
+        }
+        .pic-card:hover {
+            border-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+        }
+        .pic-card.active-hdmi {
+            border-color: #00a86b;
+            box-shadow: 0 0 0 2px rgba(0, 168, 107, 0.25);
+        }
+        .pic-thumb-wrap {
+            width: 100%;
+            height: 115px;
+            background-color: #111827;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .pic-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .pic-badge {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background-color: #00a86b;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .pic-info {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .pic-name {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1f2937;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pic-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #6b7280;
+        }
+        .pic-del-btn {
+            background: transparent;
+            color: #dc2626;
+            padding: 2px 6px;
+            font-size: 11px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+        }
+        .pic-del-btn:hover {
+            background: #fee2e2;
+            border-color: #fca5a5;
+        }
+        
+        /* Стили для вкладки System (как на 508) */
+        .sys-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 960px) {
+            .sys-grid { grid-template-columns: 1fr; }
+        }
+        .sys-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 24px 28px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        .sys-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #4b5563;
+            margin: 0 0 20px 0;
+        }
+        .sys-section-divider {
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 1px solid #f3f4f6;
+        }
+        .sys-row {
+            display: grid;
+            grid-template-columns: 165px 1fr;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .sys-row-top {
+            align-items: start;
+        }
+        .sys-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #6b7280;
+        }
+        .sys-input, .sys-select {
+            width: 100%;
+            height: 32px;
+            padding: 4px 10px;
+            font-size: 13px;
+            color: #374151;
+            background-color: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            outline: none;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+        .sys-input:focus, .sys-select:focus {
+            border-color: #00a86b;
+        }
+        .sys-input[readonly] {
+            background-color: #f9fafb;
+            color: #4b5563;
+            cursor: default;
+        }
+        .sys-input:disabled {
+            background-color: #e5e7eb;
+            border-color: #d1d5db;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+        .sys-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .sys-btn-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 18px;
+            padding-left: 177px; /* Выравнивание по левому краю инпутов */
+        }
+        .sys-inline-btns {
+            display: flex;
+            gap: 10px;
+        }
+        .btn-sys {
+            height: 30px;
+            min-width: 76px;
+            padding: 0 16px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #ffffff;
+            background-color: #00a86b;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.15s, opacity 0.15s;
+        }
+        .btn-sys:hover:not(:disabled) {
+            background-color: #008f5b;
+        }
+        .btn-sys:disabled {
+            background-color: #8fd9be;
+            cursor: not-allowed;
+        }
+
+        /* Левая боковая панель как на скриншоте */
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            background-color: #363839;
+            color: #9ca3af;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+        }
+        .sidebar-header {
+            padding: 24px 20px 28px 20px;
+            font-size: 1.35rem;
+            font-weight: 500;
+            color: #9ca3af;
+            text-align: center;
+            letter-spacing: 0.03em;
+        }
+        .nav-list {
+            display: flex;
+            flex-direction: column;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 24px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #9ca3af;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+        .nav-item:hover {
+            background-color: #404345;
+            color: #e5e7eb;
+        }
+        .nav-item.active {
+            background-color: #25374a;
+            color: #ffffff;
+        }
+        .nav-icon {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        /* Правая рабочая область */
+        .main-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+        .container {
+            max-width: 1024px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Вкладки контента */
+        .tab-pane {
+            display: none;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .tab-pane.active {
+            display: flex;
+        }
+
+        .card { background: white; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        h1, h2 { margin-top: 0; font-size: 1.25rem; font-weight: bold; }
+        .table-container { overflow-x: auto; border: 1px solid #d1d5db; border-radius: 8px; padding: 16px; background: white; }
+        table { border-collapse: collapse; margin: 0 auto; font-family: monospace; font-size: 14px; text-align: center; }
+        th, td { border: 1px solid #d1d5db; padding: 6px; min-width: 32px; }
+        th { background-color: #f9fafb; }
+        .th-in { background-color: #f0fdf4; color: #166534; font-weight: bold; }
+        .td-out { background-color: #f9fafb; text-align: left; color: #dc2626; font-weight: bold; }
+        .cell-clickable { cursor: pointer; }
+        .cell-clickable:hover { background-color: #f3f4f6; }
+        .dot { width: 24px; height: 24px; margin: 0 auto; border-radius: 4px; transition: background-color 0.15s; }
+        .dot-empty { border: 1px solid #e5e7eb; background-color: white; }
+        .dot-active { background-color: #dc2626; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); }
+        .btn-group { margin-top: 16px; display: flex; justify-content: center; gap: 16px; }
+        button { padding: 8px 24px; font-weight: bold; border-radius: 6px; cursor: pointer; border: none; transition: background 0.2s; }
+        .btn-cancel { background-color: #6b7280; color: white; }
+        .btn-cancel:hover { background-color: #4b5563; }
+        .btn-apply { background-color: #2563eb; color: white; }
+        .btn-apply:hover { background-color: #1d4ed8; }
+        .drop-zone { border: 2px dashed #d1d5db; border-radius: 12px; padding: 32px; text-align: center; cursor: pointer; background-color: white; transition: background-color 0.2s, border-color 0.2s; }
+        .drop-zone:hover, .drop-zone.dragover { background-color: #f9fafb; border-color: #2563eb; }
+        #status-bar { text-align: center; font-size: 13px; font-weight: bold; color: #6b7280; margin-top: 4px; }
+        #matrix-tooltip { position: absolute; display: none; background-color: #1f2937; color: white; font-size: 12px; padding: 6px 12px; border-radius: 6px; pointer-events: none; z-index: 100; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+
+        /* Оверлей блокировки при потере связи */
+        #connection-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(17, 24, 39, 0.85);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+            text-align: center;
+            transition: opacity 0.2s;
+        }
+        #connection-overlay.hidden { display: none; }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #ef4444;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Адаптация для узких экранов */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; min-width: 100%; }
+            .nav-list { flex-direction: row; overflow-x: auto; }
+            .nav-item { white-space: nowrap; padding: 12px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Экран блокировки при потере связи -->
+    <div id="connection-overlay">
+        <div class="spinner"></div>
+        <h2 style="margin: 0 0 8px 0; font-size: 1.5rem;">No connection to device PMVC-9012</h2>
+        <p style="color: #d1d5db; margin: 0; font-size: 14px;">Waiting for connection to the server to be restored.....</p>
+    </div>
+
+    <!-- Боковая панель навигации -->
+    <aside class="sidebar">
+        <div class="sidebar-header">PMVC-9012</div>
+        <nav class="nav-list">
+            <!-- Status -->
+            <div class="nav-item" data-tab="tab-status" onclick="switchTab('tab-status', this); updateStatusDashboard(); ">
+                <svg class="nav-icon" viewBox="0 0 24 24">
+                    <path d="M7.41 7.84L12 12.42l4.59-4.58L18 9.25l-6 6-6-6 1.41-1.41zm0 6L12 18.42l4.59-4.58L18 15.25l-6 6-6-6 1.41-1.41z"/>
+                </svg>
+                <span>Status</span>
+            </div>
+
+            <!-- Inputs Settings -->
+            <div class="nav-item" data-tab="tab-inputs" onclick="switchTab('tab-inputs', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24">
+                    <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                </svg>
+                <span>Inputs Settings</span>
+            </div>
+
+            <!-- Pictures -->
+            <div class="nav-item" data-tab="tab-pictures" onclick="switchTab('tab-pictures', this); refreshPicturesList();">
+                <svg class="nav-icon" viewBox="0 0 24 24">
+                    <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                </svg>
+                <span>Pictures</span>
+            </div>
+
+            <!-- System -->
+            <div class="nav-item" data-tab="tab-system" onclick="switchTab('tab-system', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24">
+                    <path d="M12 15.5A3.5 3.5 0 018.5 12 3.5 3.5 0 0112 8.5a3.5 3.5 0 013.5 3.5 3.5 3.5 0 01-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97 0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0014 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1 0 .33.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.66z"/>
+                </svg>
+                <span>System</span>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Основная область -->
+    <main class="main-content">
+        <div class="container">
+
+            <!-- Вкладка: Status -->
+            <!-- Вкладка: Status (главная панель состояния устройства) -->
+            <div id="tab-status" class="tab-pane active">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+                    
+                    <!-- Карточка 1: Сводка системы и видеовыхода -->
+                    <div class="sys-card">
+                        <h3 class="sys-title">Device & Video Overview</h3>
+                        <div class="sys-row">
+                            <label class="sys-label">Device Model</label>
+                            <input type="text" class="sys-input" value="PMVC-9012 (Cyclone V SoC)" readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Output Format</label>
+                            <input type="text" id="stat-out-fmt" class="sys-input" value="1080x1920" readonly>
+                        </div>
+                        <!-- <div class="sys-row">
+                            <label class="sys-label">Cascade Mode</label>
+                            <input type="text" id="stat-cascade" class="sys-input" value="Standalone" readonly>
+                        </div> -->
+                        <div class="sys-row">
+                            <label class="sys-label">IP / MAC Address</label>
+                            <input type="text" id="stat-net" class="sys-input" value="Loading..." readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">CPU Temp / Uptime</label>
+                            <input type="text" id="stat-health" class="sys-input" value="Loading..." readonly>
+                        </div>
+                    </div>
+
+                    <!-- Карточка 2: Активная картинка на выходе -->
+                    <div class="sys-card">
+                        <h3 class="sys-title">Active Still Image (link.422)</h3>
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 8px;">
+                            <div style="width: 100%; height: 155px; background: #111827; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid #d1d5db;">
+                                <img id="stat-preview-img" src="" alt="No active image" style="width: 100%; height: 100%; object-fit: contain; display: none;">
+                                <span id="stat-preview-empty" style="color: #9ca3af; font-size: 13px;">Нет активного изображения</span>
+                            </div>
+                            <div style="width: 100%; display: flex; justify-content: space-between; font-size: 13px; color: #374151;">
+                                <span><strong>Файл:</strong> <span id="stat-img-name">—</span></span>
+                                <span id="stat-storage-usage" style="color: #6b7280;">0 / 250 МБ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Карточка 3: Текущая коммутация матрицы -->
+                    <div class="sys-card" style="grid-column: 1 / -1;">
+                        <h3 class="sys-title">Active Matrix Routing</h3>
+                        <div id="stat-matrix-summary" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px;">
+                            <!-- Заполняется автоматически через JS -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- Вкладка: Inputs Settings (ваша текущая страница) -->
+            <div id="tab-inputs" class="tab-pane">
+                <!-- Блок матрицы -->
+                <div class="card">
+                    <h1>Signal switching matrix</h1>
+                    <div class="table-container">
+                        <table>
+                            <thead><tr id="matrix-header"></tr></thead>
+                            <tbody id="matrix-body"></tbody>
+                        </table>
+                    </div>
+                    <div class="btn-group">
+                        <button onclick="resetDraft()" class="btn-cancel">Cancel</button>
+                        <button onclick="applyCrosspoints()" class="btn-apply">Apply</button>
+                    </div>
+                </div>
+
+               <!-- Блок Drag-and-Drop и выбора файла для HDMI -->
+                <div class="card">
+                    <h2>Loading and selecting an image for output</h2>
+                    <div id="drop-zone" class="drop-zone" onclick="document.getElementById('file-input').click()">
+                        <p style="color: #6b7280; font-size: 14px; margin: 0;">Drag and drop an image file (PNG/JPG) or click on the window</p>
+                        <input type="file" id="file-input" accept="image/png, image/jpeg" style="display: none;">
+                    </div>
+
+                    <!-- Выбор уже загруженного файла из /media/pictures -->
+                    <div style="margin-top: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <label for="saved-pictures-select" style="font-size: 13px; font-weight: 600; color: #4b5563;">Choose from storage:</label>
+                        <select id="saved-pictures-select" style="flex: 1; min-width: 200px; height: 34px; padding: 4px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; background: white;">
+                            <option value="">-- No saved files --</option>
+                        </select>
+                        <button type="button" class="btn-apply" style="padding: 7px 16px; font-size: 13px;" onclick="selectSavedPicture()">Send to output</button>
+                        <button type="button" class="btn-cancel" style="padding: 7px 14px; font-size: 13px; background-color: #dc2626;" onclick="deleteSavedPicture()">Delete</button>
+                    </div>
+
+                    <!-- Индикатор объема /media/pictures -->
+                    <div id="storage-info" style="margin-top: 12px; font-size: 13px; color: #6b7280; text-align: right;">
+                        Storage: loading......
+                    </div>
+                    <!-- Блок предупреждения -->
+                    <div id="storage-warning" style="display: none; margin-top: 12px; padding: 12px 16px; border-radius: 8px; background-color: #fef3c7; border: 1px solid #f59e0b; color: #92400e; font-size: 13px; font-weight: 600;"></div>
+                </div>
+            </div>
+
+            <!-- Вкладка: Pictures (галерея изображений из /media/pictures) -->
+            <div id="tab-pictures" class="tab-pane">
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <h1 style="margin: 0;">Pictures (/media/pictures)</h1>
+                        <div id="gallery-storage-info" style="font-size: 13px; font-weight: 600; color: #6b7280;"></div>
+                    </div>
+                    <p style="color: #6b7280; font-size: 13px; margin: 8px 0 0 0;">Click on a thumbnail to display the image on the output.</p>
+                    
+                    <div id="pictures-gallery-grid" class="pictures-grid"></div>
+                </div>
+            </div>
+
+            <!-- Вкладка: System -->
+            <div id="tab-system" class="tab-pane">
+                <div class="sys-grid">
+                    
+                    <!-- Карточка 1: Configuration & Cascading Settings -->
+                    <div class="sys-card">
+                        <h3 class="sys-title">Configuration</h3>
+                        <div class="sys-row">
+                            <label class="sys-label">DNS Server</label>
+                            <input type="text" id="sys-dns" class="sys-input" value="8.8.4.4" oninput="enableSysButtons('cfg')">
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">NTP Server</label>
+                            <input type="text" id="sys-ntp" class="sys-input" value="pool.ntp.org" oninput="enableSysButtons('cfg')">
+                        </div>
+                        <div class="sys-row sys-row-top">
+                            <label class="sys-label" style="padding-top: 6px;">Time Zone</label>
+                            <div class="sys-stack">
+                                <select id="sys-tz-region" class="sys-select" onchange="enableSysButtons('cfg')">
+                                    <option value="Europe" selected>Europe</option>
+                                    <option value="Asia">Asia</option>
+                                    <option value="America">America</option>
+                                    <option value="UTC">UTC</option>
+                                </select>
+                                <select id="sys-tz-city" class="sys-select" onchange="enableSysButtons('cfg')">
+                                    <option value="Moscow" selected>Moscow</option>
+                                    <option value="Kaliningrad">Kaliningrad</option>
+                                    <option value="Samara">Samara</option>
+                                    <option value="Yekaterinburg">Yekaterinburg</option>
+                                    <option value="Novosibirsk">Novosibirsk</option>
+                                </select>
+                            </div>
+                        </div>
+
+                         <!-- Карточка 3: Network Settings -->
+                    <div class="sys-card">
+                        <h3 class="sys-title">Network Settings</h3>
+                        <div class="sys-row">
+                            <label class="sys-label" for="net-mode">Mode</label>
+                            <select id="net-mode" class="sys-select" onchange="toggleNetMode(); enableSysButtons('net');">
+                                <option value="static" selected>Static IP</option>
+                                <option value="dhcp">DHCP (Auto)</option>
+                            </select>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">IP Address</label>
+                            <input type="text" id="net-ip" class="sys-input" value="" placeholder="192.168.222.225" oninput="enableSysButtons('net')">
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Netmask</label>
+                            <input type="text" id="net-mask" class="sys-input" value="" placeholder="255.255.255.0" oninput="enableSysButtons('net')">
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Gateway</label>
+                            <input type="text" id="net-gw" class="sys-input" value="" placeholder="192.168.222.1" oninput="enableSysButtons('net')">
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">MAC</label>
+                            <input type="text" id="net-mac" class="sys-input" value="" readonly>
+                        </div>
+                        <div class="sys-btn-row">
+                            <button id="btn-net-cancel" class="btn-sys" disabled onclick="resetSysSection('net')">Cancel</button>
+                            <button id="btn-net-set" class="btn-sys" disabled onclick="saveNetSettings()">Set</button>
+                        </div>
+                    </div>
+
+
+                    <!-- Карточка : Video Output Settings -->
+                    <div class="sys-section-divider">
+                        <h3 class="sys-title">Video Output Settings</h3>
+                        <div class="sys-row">
+                            <label class="sys-label" for="video-output-format">Output Format</label>
+                                <select id="video-output-format" class="sys-select" onchange="enableSysButtons('outfmt')">
+                                    <option value="1920x1080_p" selected>1920x1080 (p)</option>
+                                    <option value="1920x1080_i">1920x1080 (i)</option>
+                                    <option value="720x1280_p">720x1280 (p)</option>
+                                    <option value="625x720_i">625x720 (i)</option>
+                                    <option value="525x720_i">525x720 (i)</option>
+                                </select>
+                        </div>
+                        <div class="sys-btn-row">
+                            <button id="btn-outfmt-cancel" class="btn-sys" disabled onclick="resetSysSection('outfmt')">Cancel</button>
+                            <button id="btn-outfmt-set" class="btn-sys" disabled onclick="saveOutputFormat()">Set</button>
+                        </div>
+                    </div>
+
+
+                        <!-- <div class="sys-section-divider">
+                            <h3 class="sys-title">Cascading Settings</h3>
+                            <div class="sys-row">
+                                <label class="sys-label">Cascade Mode</label>
+                                <select id="sys-cascade-mode" class="sys-select" onchange="toggleCascadeInputs(); enableSysButtons('cfg')">
+                                    <option value="Standalone" selected>Standalone</option>
+                                    <option value="Master">Master</option>
+                                    <option value="Slave">Slave</option>
+                                </select>
+                            </div>
+                            <div class="sys-row">
+                                <label class="sys-label">Module 2 IP</label>
+                                <input type="text" id="sys-mod2" class="sys-input cascade-ip" disabled oninput="enableSysButtons('cfg')">
+                            </div>
+                            <div class="sys-row">
+                                <label class="sys-label">Module 3 IP</label>
+                                <input type="text" id="sys-mod3" class="sys-input cascade-ip" disabled oninput="enableSysButtons('cfg')">
+                            </div>
+                            <div class="sys-row">
+                                <label class="sys-label">Module 4 IP</label>
+                                <input type="text" id="sys-mod4" class="sys-input cascade-ip" disabled oninput="enableSysButtons('cfg')">
+                            </div>
+                            <div class="sys-row">
+                                <label class="sys-label">Module 5 IP</label>
+                                <input type="text" id="sys-mod5" class="sys-input cascade-ip" disabled oninput="enableSysButtons('cfg')">
+                            </div>
+                            <div class="sys-btn-row">
+                                <button id="btn-cfg-cancel" class="btn-sys" disabled onclick="resetSysSection('cfg')">Cancel</button>
+                                <button id="btn-cfg-set" class="btn-sys" disabled onclick="saveSysConfig()">Set</button>
+                            </div>
+                        </div> -->
+                    </div>
+
+                    <!-- Карточка 2: Diagnostics & Other -->
+                    <div class="sys-card">
+                        <h3 class="sys-title">Diagnostics</h3>
+                        <div class="sys-row">
+                            <label class="sys-label">Power, W</label>
+                            <input type="text" id="diag-power" class="sys-input" value="" readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Temperature, °C</label>
+                            <input type="text" id="diag-temp" class="sys-input" value="" readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Fan Status</label>
+                            <input type="text" id="diag-fan" class="sys-input" value="" readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Uptime</label>
+                            <input type="text" id="diag-uptime" class="sys-input" value="" readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">System Time</label>
+                            <input type="text" id="diag-time" class="sys-input" value="" readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Event Log</label>
+                            <div class="sys-inline-btns">
+                                <button class="btn-sys" onclick="openEventLog()">Open</button>
+                            </div>
+                        </div>
+
+
+                        <div class="sys-section-divider">
+                            <h3 class="sys-title">Other</h3>
+                            <div class="sys-row">
+                                <label class="sys-label">Time</label>
+                                <div class="sys-inline-btns">
+                                    <button class="btn-sys" onclick="syncTimeFromPC()">From PC</button>
+                                </div>
+                            </div>
+                            <!-- <div class="sys-row">
+                                <label class="sys-label">Layout Preset</label>
+                                <div class="sys-inline-btns">
+                                    <button class="btn-sys" onclick="presetAction('save')">Save</button>
+                                    <button class="btn-sys" onclick="presetAction('load')">Load</button>
+                                </div>
+                            </div> -->
+                            <div class="sys-row">
+                                <label class="sys-label">System</label>
+                                <div class="sys-inline-btns">
+                                    <button class="btn-sys" onclick="rebootDevice()">Reboot</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    
+
+                   
+
+                   <!-- Карточка 4: Version Information -->
+                    <div class="sys-card">
+                        <h3 class="sys-title">Version Information</h3>
+                        <div class="sys-row">
+                            <label class="sys-label">Version</label>
+                            <input type="text" id="ver-sdk" class="sys-input" value="" readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Build ID</label>
+                            <input type="text" id="ver-build" class="sys-input" value="" readonly>
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Frontend Version</label>
+                            <input type="text" id="ver-front" class="sys-input" value="" readonly>
+                        </div>
+                    </div>
+
+                    <!-- Карточка 5: Change Password -->
+                    <div class="sys-card">
+                        <h3 class="sys-title">Change Password</h3>
+                        <div class="sys-row">
+                            <label class="sys-label">New Password</label>
+                            <input type="password" id="pwd-new" class="sys-input">
+                        </div>
+                        <div class="sys-row">
+                            <label class="sys-label">Confirm Password</label>
+                            <input type="password" id="pwd-confirm" class="sys-input">
+                        </div>
+                        <div class="sys-btn-row">
+                            <button class="btn-sys" onclick="changePassword()">Set</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            
+            <div id="status-bar">Status:Ready</div>
+        </div>
+    </main>
+
+    <!-- Тултип для матрицы -->
+    <div id="matrix-tooltip"></div>
+
+    <script>
+        const totalInputs = 7;
+        const outputs = ["PRG1", "PRG2", "3", "4", "5", "6", "3GMon"];
+        let activeConnections = { "PRG1": 1, "PRG2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "3GMon": 7 }; 
+        let draftConnections = { ...activeConnections };
+
+        const tooltip = document.getElementById('matrix-tooltip');
+        const overlay = document.getElementById('connection-overlay');
+        const statusBar = document.getElementById('status-bar');
+
+        // Переключение вкладок бокового меню
+        function switchTab(tabId, navElement) {
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            const targetPane = document.getElementById(tabId);
+            if (targetPane) targetPane.classList.add('active');
+            if (navElement) navElement.classList.add('active');
+        }
+
+        // --- логика WebSocket и блокировки интерфейса ---
+        let ws = null;
+        let checkInterval = null;
+        let lastPongTime = 0;
+
+        function setBlocked(isBlocked) {
+            if (isBlocked) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function connectWebSocket() {
+            if (ws) {
+                ws.onclose = null;
+                ws.onerror = null;
+                ws.onmessage = null;
+                try { ws.close(); } catch (e) {}
+            }
+
+            lastPongTime = Date.now();
+
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+           ws.onopen = () => {
+                lastPongTime = Date.now();
+                setBlocked(false);
+                setTimeout(() => {
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send('ping');
+                    }
+                }, 100);
+            };
+
+            ws.onmessage = (event) => {
+                // Любой ответ от сервера (pong, load_preset, ack) подтверждает живую связь
+                lastPongTime = Date.now();
+                setBlocked(false);
+
+                if (event.data === 'pong') return;
+
+                try {
+                    const msg = JSON.parse(event.data);
+                    if (msg.type === 'load_preset' && msg.preset) {
+                        applyPresetToUI(msg.preset);
+                    } else if (msg.type === 'ack' && msg.status === 'saved') {
+                        statusBar.innerText = "Status:Пресет сохранен в энергонезависимую память";
+                    }
+                } catch (e) {}
+            };
+
+            ws.onclose = () => {
+                // Контроль блокировки за watchdog (через 2.5 сек), чтобы не было микро-морганий
+            };
+
+            ws.onerror = () => {
+                // Контроль блокировки оставляем за watchdog
+            };
+        }
+
+
+
+        function updateStatusDashboard() {
+            // 1. Формат и режим каскадирования
+            const fmtEl = document.getElementById('video-output-format');
+            const cascEl = document.getElementById('sys-cascade-mode');
+            if (fmtEl) document.getElementById('stat-out-fmt').value = fmtEl.value;
+            if (cascEl) document.getElementById('stat-cascade').value = cascEl.value;
+
+            // 2. Сеть и здоровье
+            const ip = document.getElementById('net-ip')?.value || '—';
+            const mac = document.getElementById('net-mac')?.value || '—';
+            const temp = document.getElementById('diag-temp')?.value || 'N/A';
+            const uptime = document.getElementById('diag-uptime')?.value || '—';
+            document.getElementById('stat-net').value = `${ip}  (${mac})`;
+            document.getElementById('stat-health').value = `${temp} °C  |  Up: ${uptime}`;
+
+            // 3. Превью активной картинки
+            const imgEl = document.getElementById('stat-preview-img');
+            const emptyEl = document.getElementById('stat-preview-empty');
+            const nameEl = document.getElementById('stat-img-name');
+            if (currentActiveHdmiImage) {
+                imgEl.src = `/media/pictures/${encodeURIComponent(currentActiveHdmiImage)}`;
+                imgEl.style.display = 'block';
+                emptyEl.style.display = 'none';
+                nameEl.innerText = currentActiveHdmiImage;
+            } else {
+                imgEl.style.display = 'none';
+                emptyEl.style.display = 'block';
+                nameEl.innerText = '—';
+            }
+
+            // 4. Сводка матрицы коммутации
+            const matrixGrid = document.getElementById('stat-matrix-summary');
+            if (matrixGrid && typeof outputs !== 'undefined') {
+                matrixGrid.innerHTML = outputs.map(outName => {
+                    const inVal = activeConnections[outName];
+                    const label = inVal ? `Вход ${inVal}` : 'Откл.';
+                    const badgeColor = inVal ? '#dbeafe' : '#f3f4f6';
+                    const textColor = inVal ? '#1e40af' : '#6b7280';
+                    return `
+                        <div style="padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; background: #fafafa;">
+                            <span style="font-weight: 700; font-size: 13px; color: #1f2937;">${outName}</span>
+                            <span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: ${badgeColor}; color: ${textColor};">${label}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+
+        function startConnectionWatchdog() {
+            if (checkInterval) clearInterval(checkInterval);
+            
+            checkInterval = setInterval(() => {
+                const now = Date.now();
+
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    try {
+                        ws.send('ping');
+                    } catch (e) {
+                        setBlocked(true);
+                    }
+                }
+
+                if (now - lastPongTime > 2500) {
+                    setBlocked(true);
+                    connectWebSocket();
+                }
+            }, 1000);
+        }
+
+        // --- Логика матрицы ---
+        function initMatrix() {
+            const header = document.getElementById('matrix-header');
+            const body = document.getElementById('matrix-body');
+            
+            let headerHtml = '<th></th>';
+            for (let i = 1; i <= totalInputs; i++) {
+                headerHtml += `<th class="th-in">Inp${i}</th>`;
+            }
+            header.innerHTML = headerHtml;
+
+            let bodyHtml = '';
+            outputs.forEach(out => {
+                bodyHtml += `<tr><td class="td-out">${out}</td>`;
+                for (let inp = 1; inp <= totalInputs; inp++) {
+                    bodyHtml += `
+                        <td class="cell-clickable" 
+                            onclick="selectCell('${out}', ${inp})"
+                            onmouseenter="showTooltip(event, ${inp}, '${out}')"
+                            onmousemove="moveTooltip(event)"
+                            onmouseleave="hideTooltip()">
+                            <div id="cell-${out}-${inp}" class="dot dot-empty"></div>
+                        </td>`;
+                }
+                bodyHtml += '</tr>';
+            });
+            body.innerHTML = bodyHtml;
+            renderMatrix();
+        }
+
+        function renderMatrix() {
+            outputs.forEach(out => {
+                for (let inp = 1; inp <= totalInputs; inp++) {
+                    const cell = document.getElementById(`cell-${out}-${inp}`);
+                    if (cell) {
+                        cell.className = draftConnections[out] === inp ? "dot dot-active" : "dot dot-empty";
+                    }
+                }
+            });
+        }
+
+        function selectCell(output, input) { 
+            draftConnections[output] = input; 
+            renderMatrix(); 
+        }
+        
+        function resetDraft() { 
+            draftConnections = { ...activeConnections }; 
+            renderMatrix(); 
+            statusBar.innerText = "Status:Изменения отменены";
+        }
+
+        function showTooltip(e, src, dest) {
+            tooltip.innerText = `Inp${src} -> ${dest}`;
+            tooltip.style.display = 'block';
+            moveTooltip(e);
+        }
+        
+        function moveTooltip(e) {
+            tooltip.style.left = (e.pageX + 12) + 'px';
+            tooltip.style.top = (e.pageY + 12) + 'px';
+        }
+        
+        function hideTooltip() { 
+            tooltip.style.display = 'none'; 
+        }
+
+        async function applyCrosspoints() {
+            statusBar.innerText = "Status:Применение...";
+            // Отправляем полный снимок настроек по WebSocket в /tmp/frontend_json
+            collectAndSendState("inputs_settings");
+
+            try {
+                const r = await fetch('/api/matrix/apply', {
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(draftConnections)
+                });
+                if (r.ok) { 
+                    activeConnections = { ...draftConnections }; 
+                    statusBar.innerText = "Status:Успешно применено и записано в JSON"; 
+                } else {
+                    statusBar.innerText = "Status:Ошибка применения";
+                }
+            } catch (err) {
+                statusBar.innerText = "Status:Ошибка сети";
+            }
+        }
+
+        // function saveSysConfig() {
+        //     if (collectAndSendState("system_configuration")) {
+        //         resetSysSection('cfg');
+        //     }
+        // }
+
+        // function saveNetSettings() {
+        //     if (collectAndSendState("network_settings")) {
+        //         resetSysSection('net');
+        //     }
+        // }
+
+        function saveOutputFormat() {
+            if (collectAndSendState("video_output_settings")) {
+                resetSysSection('outfmt');
+                statusBar.innerText = "Status:Выходной формат применен и сохранен";
+            }
+        }
+
+
+        // --- Восстановление интерфейса из полученного пресета ---
+        function applyPresetToUI(preset) {
+            if (!preset) return;
+
+            // 1. Восстанавливаем формат вывода
+            if (preset.inputs_settings && preset.inputs_settings.output_format) {
+                const fmtSelect = document.getElementById('video-output-format');
+                if (fmtSelect) fmtSelect.value = preset.inputs_settings.output_format;
+            }
+
+            // 2. Восстанавливаем матрицу коммутации
+            if (preset.inputs_settings && preset.inputs_settings.matrix_connections) {
+                activeConnections = { ...preset.inputs_settings.matrix_connections };
+                draftConnections = { ...activeConnections };
+                renderMatrix();
+            }
+
+            // 3. Восстанавливаем поля вкладки System -> Configuration
+            if (preset.system_settings && preset.system_settings.configuration) {
+                const cfg = preset.system_settings.configuration;
+                if (cfg.dns_server !== undefined) document.getElementById('sys-dns').value = cfg.dns_server;
+                if (cfg.ntp_server !== undefined) document.getElementById('sys-ntp').value = cfg.ntp_server;
+                if (cfg.timezone_region) document.getElementById('sys-tz-region').value = cfg.timezone_region;
+                if (cfg.timezone_city) document.getElementById('sys-tz-city').value = cfg.timezone_city;
+            }
+
+            // 4. Блок обработки сетевых настроек под структуру preset.json
+            if (preset.system_settings && preset.system_settings.network) {
+                const net = preset.system_settings.network;
+                const ipEl = document.getElementById('net-ip');
+                const maskEl = document.getElementById('net-mask');
+                const gwEl = document.getElementById('net-gw');
+                const macEl = document.getElementById('net-mac');
+                const modeEl = document.getElementById('net-mode');
+
+                const currentIP = net.ip_address;
+                const currentMask = net.netmask;
+                const currentGw = net.gateway;
+
+                // Перезаписываем placeholder в HTML живыми данными
+                if (ipEl && currentIP && currentIP !== "ip_address") ipEl.placeholder = currentIP;
+                if (maskEl && currentMask && currentMask !== "netmask") maskEl.placeholder = currentMask;
+                if (gwEl && currentGw && currentGw !== "gateway") gwEl.placeholder = currentGw;
+                if (macEl && net.mac && net.mac !== "mac") macEl.value = net.mac;
+
+                // Устанавливаем режим (DHCP или Static) из пресета
+                if (net.mode && modeEl) {
+                    modeEl.value = net.mode;
+                    if (typeof toggleNetMode === 'function') toggleNetMode();
+                }
+
+                // Заполняем поля .value текстом, только если выбран Static IP и кнопка Set заблокирована
+                const isDhcp = modeEl?.value === 'dhcp';
+                const setBtn = document.getElementById('btn-net-set');
+                
+                if (ipEl && maskEl && gwEl && (!setBtn || setBtn.disabled) && !isDhcp) {
+                    if (currentIP && currentIP !== "ip_address") ipEl.value = currentIP;
+                    if (currentMask && currentMask !== "netmask") maskEl.value = currentMask;
+                    if (currentGw && currentGw !== "gateway") gwEl.value = currentGw;
+                }
+            }
+
+            // 5. Восстанавливаем диагностику (изменения от C++ демона)
+            if (preset.system_settings && preset.system_settings.diagnostics) {
+                const diag = preset.system_settings.diagnostics;
+                if (diag.power_w !== undefined) document.getElementById('diag-power').value = diag.power_w;
+                if (diag.temperature_c !== undefined) document.getElementById('diag-temp').value = diag.temperature_c;
+                if (diag.fan_status !== undefined) document.getElementById('diag-fan').value = diag.fan_status;
+                if (diag.uptime !== undefined) document.getElementById('diag-uptime').value = diag.uptime;
+            }
+
+            // 6. Восстанавливаем версии ПО
+            if (preset.system_settings && preset.system_settings.versioninfo) {
+                const vers = preset.system_settings.versioninfo;
+                if (vers.version !== undefined) document.getElementById('ver-sdk').value = vers.version;
+                if (vers.build_id !== undefined) document.getElementById('ver-build').value = vers.build_id;
+                if (vers.frontend !== undefined) document.getElementById('ver-front').value = vers.frontend;                                     
+            }
+
+            // 7. И только теперь синхронизируем и отрисовываем дашборд Status
+            if (typeof updateStatusDashboard === 'function') {
+                updateStatusDashboard();
+            }
+        }
+
+
+
+        // --- Логика загрузки изображений на HDMI ---
+        async function uploadFile(file) {
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const warnBox = document.getElementById('storage-warning');
+            const storageInfo = document.getElementById('storage-info');
+            warnBox.style.display = 'none';
+
+            statusBar.innerText = `Status:Загрузка файла '${file.name}'...`;
+            try {
+                const res = await fetch('/api/hdmi/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                if (data.used_mb !== undefined) {
+                    storageInfo.innerText = `Storage: /media/pictures: ${data.used_mb} МБ / ${data.max_mb} МБ`;
+                }
+
+                if (!res.ok) {
+                    // Превышен лимит 250 МБ или ошибка файла
+                    warnBox.style.backgroundColor = '#fee2e2';
+                    warnBox.style.borderColor = '#ef4444';
+                    warnBox.style.color = '#991b1b';
+                    warnBox.innerText = data.error || "Ошибка загрузки файла";
+                    warnBox.style.display = 'block';
+                    statusBar.innerText = "Status:" + (data.error || "Ошибка загрузки");
+                    return;
+                }
+
+                if (data.warning) {
+                    // Предупреждение: заполнено > 80% (более 200 МБ)
+                    warnBox.style.backgroundColor = '#fef3c7';
+                    warnBox.style.borderColor = '#f59e0b';
+                    warnBox.style.color = '#92400e';
+                    warnBox.innerText = data.message;
+                    warnBox.style.display = 'block';
+                }
+
+                statusBar.innerText = "Status:" + data.message;
+            } catch (err) {
+                statusBar.innerText = "Status:Ошибка сети при загрузке файла";
+            }
+
+            refreshPicturesList(file.name);
+        }
+
+
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                uploadFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                uploadFile(e.target.files[0]);
+                e.target.value = '';
+            }
+        });
+
+
+        // -- add json websocket --
+        // --- Сбор всех настроек (inputs_settings + system_settings) и отправка по WebSocket ---
+        function collectAndSendState(triggerSource = "manual") {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                statusBar.innerText = "Status: по WebSocket for sending JSON";
+                return false;
+            }
+
+            const fullState = {
+                type: "state_sync",
+                source: triggerSource,
+                client_timestamp: new Date().toISOString(),
+                // inputs_settings: {
+                //     matrix_connections: { ...draftConnections }
+                // },
+                // чтобы нажатие кнопки «Apply» на матрице не затирало имя активной картинки в JSON:
+
+                inputs_settings: {
+                    matrix_connections: { ...draftConnections },
+                    active_hdmi_image: document.getElementById('saved-pictures-select')?.value || null,
+                    output_format: document.getElementById('video-output-format')?.value || "1920x1080_p"
+                },
+                system_settings: {
+                    configuration: {
+                        dns_server: document.getElementById('sys-dns')?.value || "",
+                        ntp_server: document.getElementById('sys-ntp')?.value || "",
+                        timezone_region: document.getElementById('sys-tz-region')?.value || "",
+                        timezone_city: document.getElementById('sys-tz-city')?.value || ""
+                    },
+                    // cascading: {
+                    //     mode: document.getElementById('sys-cascade-mode')?.value || "Standalone",
+                    //     module_2_ip: document.getElementById('sys-mod2')?.value || "",
+                    //     module_3_ip: document.getElementById('sys-mod3')?.value || "",
+                    //     module_4_ip: document.getElementById('sys-mod4')?.value || "",
+                    //     module_5_ip: document.getElementById('sys-mod5')?.value || ""
+                    // },
+                    network: {
+                        ip_address: document.getElementById('net-ip')?.value.trim() || "",
+                        netmask: document.getElementById('net-mask')?.value.trim() || "",
+                        gateway: document.getElementById('net-gw')?.value.trim() || "",
+                        mac: document.getElementById('net-mac')?.value.trim() || "",
+                        mode: document.getElementById('net-mode')?.value || 'static'
+                    },
+                    diagnostics: {
+                        power_w: document.getElementById('diag-power')?.value || "",
+                        temperature_c: document.getElementById('diag-temp')?.value || "",
+                        fan_status: document.getElementById('diag-fan')?.value || "",
+                        uptime: document.getElementById('diag-uptime')?.value || ""
+                    }
+                }
+            };
+
+            ws.send(JSON.stringify(fullState));
+            return true;
+        }
+
+        function startApp() {
+            initMatrix();
+            connectWebSocket();
+            startConnectionWatchdog();
+            const defaultNav = document.querySelector('.nav-item[data-tab="tab-status"]');
+            switchTab('tab-status', defaultNav);
+            refreshPicturesList();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', startApp);
+        } else {
+            startApp();
+        }
+
+        // --- Логика вкладки System ---
+        function enableSysButtons(section) {
+            document.getElementById(`btn-${section}-cancel`).disabled = false;
+            document.getElementById(`btn-${section}-set`).disabled = false;
+        }
+
+        function resetSysSection(section) {
+            document.getElementById(`btn-${section}-cancel`).disabled = true;
+            document.getElementById(`btn-${section}-set`).disabled = true;
+            statusBar.innerText = "Status:Изменения отменены";
+        }
+
+        function toggleCascadeInputs() {
+            const mode = document.getElementById('sys-cascade-mode').value;
+            const isStandalone = (mode === 'Standalone');
+            document.querySelectorAll('.cascade-ip').forEach(inp => {
+                inp.disabled = isStandalone;
+            });
+        }
+
+        async function saveSysConfig() {
+            const payload = {
+                dns: document.getElementById('sys-dns').value,
+                ntp: document.getElementById('sys-ntp').value,
+                tz_region: document.getElementById('sys-tz-region').value,
+                tz_city: document.getElementById('sys-tz-city').value,
+                // cascade_mode: document.getElementById('sys-cascade-mode').value,
+                // mod2: document.getElementById('sys-mod2').value,
+                // mod3: document.getElementById('sys-mod3').value,
+                // mod4: document.getElementById('sys-mod4').value,
+                // mod5: document.getElementById('sys-mod5').value
+            };
+            statusBar.innerText = "Status:Сохранение конфигурации...";
+            try {
+                const res = await fetch('/api/system/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    resetSysSection('cfg');
+                    statusBar.innerText = "Status:Конфигурация сохранена";
+                } else {
+                    statusBar.innerText = "Status:Ошибка сохранения (API не настроен)";
+                }
+            } catch (e) {
+                statusBar.innerText = "Status:Ошибка сети";
+            }
+        }
+
+        function toggleNetMode() {
+            const isDhcp = document.getElementById('net-mode')?.value === 'dhcp';
+            ['net-ip', 'net-mask', 'net-gw'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.disabled = isDhcp;
+                    el.style.backgroundColor = isDhcp ? '#f3f4f6' : '#ffffff';
+                }
+            });
+        }
+
+        async function saveNetSettings() {
+            const mode = document.getElementById('net-mode')?.value || 'static';
+            const payload = {
+                mode: mode,
+                ip: document.getElementById('net-ip').value.trim(),
+                netmask: document.getElementById('net-mask').value.trim(),
+                gateway: document.getElementById('net-gw').value.trim()
+            };
+            statusBar.innerText = "Status: Применение сетевых настроек...";
+            try {
+                const res = await fetch('/api/system/network', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                
+                if (res.ok) {
+                    collectAndSendState("network_settings");
+                    resetSysSection('net');
+                    statusBar.innerText = "Status: " + (data.message || "Сетевые настройки применены");
+                    if (mode === 'static' && payload.ip && payload.ip !== window.location.hostname) {
+                        setTimeout(() => {
+                            window.location.href = `${window.location.protocol}//${payload.ip}`;
+                        }, 2500);
+                    }
+                } else {
+                    statusBar.innerText = "Status: " + (data.error || "Ошибка применения сети");
+                }
+            } catch (e) {
+                statusBar.innerText = "Status: Ошибка сети";
+            }
+        }
+
+
+        async function syncTimeFromPC() {
+            const now = new Date();
+            const isoTime = now.toISOString();
+            document.getElementById('diag-time').value = now.toLocaleString('en-US', {
+                month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
+            });
+            try {
+                await fetch('/api/system/time', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ time: isoTime })
+                });
+                statusBar.innerText = "Status:Время синхронизировано с ПК";
+            } catch (e) {
+                statusBar.innerText = "Status:Время обновлено локально";
+            }
+        }
+
+        async function rebootDevice() {
+            if (!confirm("Вы действительно хотите перезагрузить устройство PMVC-9012?")) {
+                return;
+            }
+            statusBar.innerText = "Status: Отправка команды перезагрузки...";
+            try {
+                const res = await fetch('/api/system/reboot', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    statusBar.innerText = "Status: " + (data.message || "Устройство перезагружается...");
+                    // Показываем оверлей блокировки на время перезагрузки
+                    setBlocked(true);
+                } else {
+                    statusBar.innerText = "Status: " + (data.error || "Ошибка перезагрузки");
+                }
+            } catch (e) {
+                statusBar.innerText = "Status: Ошибка связи при перезагрузке";
+            }
+        }
+
+        function openEventLog() {
+            statusBar.innerText = "Status:Открытие журнала событий...";
+        }
+
+        function presetAction(action) {
+            statusBar.innerText = action === 'save' ? "Status:Пресет сохранен" : "Status:Пресет загружен";
+        }
+
+        async function changePassword() {
+            const p1 = document.getElementById('pwd-new').value;
+            const p2 = document.getElementById('pwd-confirm').value;
+            if (!p1 || p1 !== p2) {
+                statusBar.innerText = "Status:Ошибка — пароли не совпадают или пусты";
+                return;
+            }
+            try {
+                const res = await fetch('/api/system/password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: p1 })
+                });
+                document.getElementById('pwd-new').value = '';
+                document.getElementById('pwd-confirm').value = '';
+                statusBar.innerText = res.ok ? "Status:Пароль успешно изменен" : "Status:Ошибка смены пароля";
+            } catch (e) {
+                statusBar.innerText = "Status:Ошибка сети";
+            }
+        }
+
+                // Обновление списка файлов из /media/pictures и индикатора памяти
+        // async function refreshPicturesList(selectedName = null) {
+        //     try {
+        //         const res = await fetch('/api/hdmi/list');
+        //         const data = await res.json();
+        //         const select = document.getElementById('saved-pictures-select');
+        //         const storageInfo = document.getElementById('storage-info');
+        //         const warnBox = document.getElementById('storage-warning');
+
+        //         storageInfo.innerText = `Storage: /media/pictures: ${data.used_mb} МБ / ${data.max_mb} МБ`;
+
+        //         if (data.warning) {
+        //             warnBox.style.backgroundColor = '#fef3c7';
+        //             warnBox.style.borderColor = '#f59e0b';
+        //             warnBox.style.color = '#92400e';
+        //             warnBox.innerText = `ВНИМАНИЕ: Папка /media/pictures заполнена более чем на 80% (${data.used_mb} / ${data.max_mb} МБ)!`;
+        //             warnBox.style.display = 'block';
+        //         } else {
+        //             warnBox.style.display = 'none';
+        //         }
+
+        //         if (!data.files || data.files.length === 0) {
+        //             select.innerHTML = '<option value="">-- Нет сохраненных файлов --</option>';
+        //             return;
+        //         }
+
+        //         select.innerHTML = data.files.map(f => 
+        //             `<option value="${f.name}" ${f.name === selectedName ? 'selected' : ''}>${f.name} (${f.size_kb} КБ)</option>`
+        //         ).join('');
+        //     } catch (e) {}
+        // }
+
+        let currentActiveHdmiImage = null;
+
+        async function refreshPicturesList(selectedName = null) {
+            if (selectedName !== null) {
+                currentActiveHdmiImage = selectedName;
+            }
+            try {
+                const res = await fetch('/api/hdmi/list');
+                const data = await res.json();
+                const select = document.getElementById('saved-pictures-select');
+                const storageInfo = document.getElementById('storage-info');
+                const galleryStorage = document.getElementById('gallery-storage-info');
+                const warnBox = document.getElementById('storage-warning');
+                const galleryGrid = document.getElementById('pictures-gallery-grid');
+
+                const storageText = `Storage: /media/pictures: ${data.used_mb} МБ / ${data.max_mb} МБ`;
+                if (storageInfo) storageInfo.innerText = storageText;
+                if (galleryStorage) galleryStorage.innerText = storageText;
+
+                if (data.warning && warnBox) {
+                    warnBox.style.backgroundColor = '#fef3c7';
+                    warnBox.style.borderColor = '#f59e0b';
+                    warnBox.style.color = '#92400e';
+                    warnBox.innerText = `ВНИМАНИЕ: Папка /media/pictures заполнена более чем на 80% (${data.used_mb} / ${data.max_mb} МБ)!`;
+                    warnBox.style.display = 'block';
+                } else if (warnBox) {
+                    warnBox.style.display = 'none';
+                }
+
+                // 1. Обновляем выпадающий список во вкладке Inputs Settings
+                if (select) {
+                    if (!data.files || data.files.length === 0) {
+                        select.innerHTML = '<option value="">-- No saved files --</option>';
+                    } else {
+                        select.innerHTML = data.files.map(f => 
+                            `<option value="${f.name}" ${f.name === currentActiveHdmiImage ? 'selected' : ''}>${f.name} (${f.size_kb} КБ)</option>`
+                        ).join('');
+                    }
+                }
+
+                // 2. Отрисовываем галерею миниатюр во вкладке Pictures
+                if (galleryGrid) {
+                    if (!data.files || data.files.length === 0) {
+                        galleryGrid.innerHTML = '<p style="color: #9ca3af; font-size: 14px; grid-column: 1 / -1;">В папке /media/pictures пока нет изображений.</p>';
+                    } else {
+                        galleryGrid.innerHTML = data.files.map(f => {
+                            const isActive = (f.name === currentActiveHdmiImage);
+                            const safeUrl = `/media/pictures/${encodeURIComponent(f.name)}`;
+                            return `
+                                <div class="pic-card ${isActive ? 'active-hdmi' : ''}" onclick="selectPictureFromGallery('${f.name}')">
+                                    <div class="pic-thumb-wrap">
+                                        <img src="${safeUrl}" alt="${f.name}" loading="lazy">
+                                        ${isActive ? '<span class="pic-badge">HDMI ON</span>' : ''}
+                                    </div>
+                                    <div class="pic-info">
+                                        <div class="pic-name" title="${f.name}">${f.name}</div>
+                                        <div class="pic-meta">
+                                            <span>${f.size_kb} КБ</span>
+                                            <button type="button" class="pic-del-btn" onclick="event.stopPropagation(); deletePictureByName('${f.name}')">Удалить</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // Выбор картинки по клику на миниатюру в галерее
+        async function selectPictureFromGallery(filename) {
+            statusBar.innerText = `Status:Вывод '${filename}' на HDMI...`;
+            try {
+                const res = await fetch('/api/hdmi/select', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: filename })
+                });
+                const data = await res.json();
+                statusBar.innerText = "Status:" + (data.message || data.error);
+                if (res.ok) {
+                    refreshPicturesList(filename);
+                }
+            } catch (e) {
+                statusBar.innerText = "Status:Ошибка сети";
+            }
+        }
+
+        // Удаление картинки по имени (используется и в галерее, и в списке)
+        async function deletePictureByName(filename) {
+            if (!filename) return;
+            if (!confirm(`Удалить файл '${filename}' из /media/pictures?`)) return;
+
+            try {
+                const res = await fetch('/api/hdmi/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: filename })
+                });
+                const data = await res.json();
+                statusBar.innerText = "Status:" + (data.message || data.error);
+                if (currentActiveHdmiImage === filename) {
+                    currentActiveHdmiImage = null;
+                }
+                refreshPicturesList();
+            } catch (e) {
+                statusBar.innerText = "Status:Ошибка удаления";
+            }
+        }
+
+
+
+        // Вывод выбранного файла из списка на HDMI
+        async function selectSavedPicture() {
+            const select = document.getElementById('saved-pictures-select');
+            const filename = select.value;
+            if (!filename) {
+                statusBar.innerText = "Status:Выберите файл из списка";
+                return;
+            }
+            statusBar.innerText = `Status:Вывод '${filename}' на HDMI...`;
+            try {
+                const res = await fetch('/api/hdmi/select', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: filename })
+                });
+                const data = await res.json();
+                statusBar.innerText = "Status:" + (data.message || data.error);
+            } catch (e) {
+                statusBar.innerText = "Status:Ошибка сети";
+            }
+        }
+
+        // Удаление выбранного файла для освобождения места
+        async function deleteSavedPicture() {
+            const select = document.getElementById('saved-pictures-select');
+            const filename = select.value;
+            if (!filename) return;
+            if (!confirm(`Удалить файл '${filename}' из /media/pictures?`)) return;
+
+            try {
+                const res = await fetch('/api/hdmi/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: filename })
+                });
+                const data = await res.json();
+                statusBar.innerText = "Status:" + (data.message || data.error);
+                refreshPicturesList();
+            } catch (e) {
+                statusBar.innerText = "Status:Ошибка удаления";
+            }
+        }
+
+        // Мгновенная попытка переподключения, когда пользователь открывает вкладку или поднимается сеть
+        window.addEventListener('online', () => {
+            connectWebSocket();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (!ws || ws.readyState !== WebSocket.OPEN) {
+                    connectWebSocket();
+                }
+            }
+        });
+
+
+
+    </script>
+</body>
+</html>
+
+
+                            

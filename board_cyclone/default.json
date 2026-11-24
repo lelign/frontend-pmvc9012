@@ -1,0 +1,48 @@
+{
+  "type": "state_sync",
+  "source": "video_output_settings",
+  "client_timestamp": "client_timestamp",
+  "inputs_settings": {
+    "matrix_connections": {
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "PRG1": 1,
+      "PRG2": 2,
+      "3GMon": 7,
+      "IPEnc": 8
+    },
+    "active_hdmi_image": "pmvc9012.png",
+    "output_format": "1920x1080_p"
+  },
+  "system_settings": {
+    "configuration": {
+      "dns_server": "8.8.8.8",
+      "ntp_server": "pool.ntp.org",
+      "timezone_region": "Europe",
+      "timezone_city": "Moscow"
+    },
+    "network": {
+      "ip_address": "",
+      "netmask": "",
+      "gateway": "",
+      "mac": "XX.XX.XX.XX.XX.XX",
+      "mode": "dhcp"
+    },
+
+    "diagnostics": {
+      "power_w": "power_w",
+      "temperature_c": "temperature_c",
+      "fan_status": "fan_status",
+      "uptime": "uptime",
+      "system_time": "system_time"
+    },
+    "versioninfo": {
+      "version": "version",
+      "build_id": "build_id",
+      "frontend": "frontend"
+    }
+  },
+  "server_timestamp": "server_timestamp"
+}
