@@ -1246,6 +1246,7 @@
                 if (diag.temperature_c !== undefined) document.getElementById('diag-temp').value = diag.temperature_c;
                 if (diag.fan_status !== undefined) document.getElementById('diag-fan').value = diag.fan_status;
                 if (diag.uptime !== undefined) document.getElementById('diag-uptime').value = diag.uptime;
+                if (diag.system_time !== undefined) document.getElementById('diag-time').value = diag.system_time;
             }
 
             // 6. Восстанавливаем версии ПО
@@ -1387,7 +1388,8 @@
                         power_w: document.getElementById('diag-power')?.value || "",
                         temperature_c: document.getElementById('diag-temp')?.value || "",
                         fan_status: document.getElementById('diag-fan')?.value || "",
-                        uptime: document.getElementById('diag-uptime')?.value || ""
+                        uptime: document.getElementById('diag-uptime')?.value || "",
+                        system_time: document.getElementById('diag-time')?.value || ""
                     }
                 }
             };
