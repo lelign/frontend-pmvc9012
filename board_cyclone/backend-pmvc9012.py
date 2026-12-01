@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, session, Response
 from flask_sock import Sock
 from PIL import Image, UnidentifiedImageError
 import os
@@ -16,6 +16,8 @@ import ipaddress
 import socket
 import struct
 import fcntl
+from functools import wraps
+
 
 
 _ACTIVE_CONVERSIONS = set()
@@ -76,7 +78,15 @@ OUTPUT_REG_OFFSETS = {
     "Out6": 20, "3GMon": 24
 }
 
+# Секретный ключ обязателен, если вы захотите проверять авторизацию через session
+app.secret_key = 'your_super_secret_key_here'
 
+# Временное хранилище текущего пароля (в продакшене используйте БД или файл конфигурации)
+CURRENT_SYSTEM_PASSWORD = "admin"
+# app = Flask(__name__)
+# Путь к файлу конфигурации рядом со скриптом
+CONFIG_FILE = os.path.join(os.path.dirname(__file__), 'system_config.json')
+DEFAULT_PASSWORD = "profitt2023"
 
 # Загружаем C-библиотеку для мгновенной упаковки 4:2:2
 # _so_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack422.so')
@@ -125,6 +135,59 @@ _WS_CLIENTS = set()
 _WS_LOCK = threading.Lock()
 _LAST_PRESET_MTIME = 0.0
 _IGNORE_NEXT_MTIME = False
+
+def get_saved_password():
+    """Читает измененный пароль из файла. Если файла нет, возвращает None."""
+    if not os.path.exists(CONFIG_FILE):
+        return None
+    try:
+        with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            return data.get("password")
+    except Exception as e:
+        print(f"[SYSTEM] Ошибка чтения файла конфигурации: {e}")
+        return None
+
+
+def save_new_password(new_pwd):
+    """Сохраняет измененный пароль в файл."""
+    with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
+        json.dump({"password": new_pwd}, f, indent=4)
+
+# 1. Добавляем декоратор для проверки пароля
+# def system_login_required(f):
+#     @wraps(f)
+#     def decorated(*args, **kwargs):
+#         auth = request.authorization
+#         # Проверяем введенный пользователем пароль с актуальным CURRENT_SYSTEM_PASSWORD
+#         if not auth or auth.username != 'admin' or auth.password != CURRENT_SYSTEM_PASSWORD:
+#             return Response(
+#                 'Доступ ограничен. Введите актуальный пароль.', 401,
+#                 {'WWW-Authenticate': 'Basic realm="System Dashboard"'}
+#             )
+#         return f(*args, **kwargs)
+#     return decorated
+def system_login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        auth = request.authorization
+        saved_password = get_saved_password()  # Измененный пароль из файла
+        
+        # Проверяем, авторизован ли пользователь
+        if auth and auth.username == 'admin':
+            # Условие: пароль подходит, если он равен ИЛИ новому из файла, ИЛИ дефолтному
+            if auth.password == saved_password or auth.password == DEFAULT_PASSWORD:
+                return f(*args, **kwargs)
+        
+        # Если ни один пароль не подошел, требуем авторизацию
+        return Response(
+            'Доступ ограничен. Введите актуальный или дефолтный пароль.', 
+            401,
+            {'WWW-Authenticate': 'Basic realm="System Dashboard", charset="UTF-8"'}
+        )
+    return decorated
+
+
 
 def get_active_format_name() -> str:
     """Возвращает текущее имя формата из пресета (по умолчанию '1920x1080_p')."""
@@ -810,9 +873,41 @@ def websocket(ws):
         with _WS_LOCK:
             _WS_CLIENTS.discard(ws)
 
+@app.route('/api/system/password', methods=['POST'])
+@system_login_required  # <-- Чтобы менять пароль мог только тот, кто уже вошел
+def change_system_password():
+    # 1. Получаем JSON-данные из тела запроса fetch()
+    data = request.get_json()
+    
+    # Защита от пустых запросов или некорректного JSON
+    if not data or 'password' not in data:
+        return jsonify({"status": "error", "message": "Пароль не передан"}), 400
+    
+    new_password = data['password'].strip()
+    
+    # 2. Дополнительная проверка на стороне сервера (безопасность)
+    if not new_password:
+        return jsonify({"status": "error", "message": "Пароль не может быть пустым"}), 400
+        
+    if len(new_password) < 4:  # Пример вашей кастомной валидации
+        return jsonify({"status": "error", "message": "Пароль слишком короткий"}), 400
+
+    # 3. Сохраняем новый пароль
+    global CURRENT_SYSTEM_PASSWORD
+    CURRENT_SYSTEM_PASSWORD = new_password
+    
+    # Опционально: если вы используете сессии для авторизации в админке, 
+    # можно обновить статус пользователя, чтобы ему не пришлось заново логиниться
+    # session['admin_password'] = new_password 
+
+    print(f"[SYSTEM] Пароль успешно изменен на: {CURRENT_SYSTEM_PASSWORD}") # Для логов в консоли
+    
+    # 4. Возвращаем успешный ответ со статусом 200 OK
+    return jsonify({"status": "success", "message": "Пароль изменен"}), 200
 
 
 @app.route('/')
+@system_login_required  # <-- ТЕПЕРЬ СЮДА НЕЗАЛОГИНЕННЫМ НЕЗАЙТИ
 def index():
     return render_template('index.html')
 
